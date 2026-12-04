@@ -148,8 +148,24 @@ export async function settleViaEip7702(
   if (intent.deadline < nowSec + BigInt(SPONSORSHIP_MIN_DEADLINE_SEC)) {
     throw new SettleError('sponsorship', 'Sponsored settlement needs a deadline at least 10 minutes out.', { path: 'eip7702' })
   }
-
   const intentId = hashIntent(intent, opts.chainId, opts.router)
+  const txHash = await sendCallsViaEip7702(encodeSettleBatch(intent, opts.router), account, {
+    ...opts,
+    revertMessage: 'The settlement reverted inside the user operation.',
+  })
+  return { intentId, txHash, path: 'eip7702' }
+}
+
+/**
+ * Any batch of calls from the account as one sponsored userOp: delegate on first use, send
+ * through the bundler proxy, wait for inclusion, and treat an inner revert as a failure.
+ * `callData` is the account's own call, normally `executeBatch([...])`.
+ */
+export async function sendCallsViaEip7702(
+  callData: Hex,
+  account: SettleAccount,
+  opts: Pick<SettleOptions, 'chainId' | 'bundlerUrl' | 'client'> & { revertMessage?: string },
+): Promise<Hex> {
   const chain = chainFor(opts.chainId)
   const client = opts.client ?? appChain()
   const bundlerUrl = absoluteUrl(opts.bundlerUrl ?? DEFAULT_BUNDLER_URL)
@@ -183,7 +199,7 @@ export async function settleViaEip7702(
   let hash: Hex
   try {
     hash = await bundler.sendUserOperation({
-      callData: encodeSettleBatch(intent, opts.router),
+      callData,
       ...(authorization ? { authorization } : {}),
     })
   } catch (error) {
@@ -206,8 +222,8 @@ export async function settleViaEip7702(
   // facts §14.4 — an inner revert is a soft failure: the tx succeeds, UserOperationEvent.success is false.
   if (!receipt.success) {
     const decoded = reasonFromReceipt(receipt.reason)
-    throw new SettleError('intent', decoded?.message ?? 'The settlement reverted inside the user operation.', { path: 'eip7702', decoded })
+    throw new SettleError('intent', decoded?.message ?? opts.revertMessage ?? 'The transaction reverted inside the user operation.', { path: 'eip7702', decoded })
   }
 
-  return { intentId, txHash: receipt.receipt.transactionHash, path: 'eip7702' }
+  return receipt.receipt.transactionHash
 }

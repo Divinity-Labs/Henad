@@ -30,7 +30,7 @@ export type { GasPath, IntentWire, RelayErrorResponse, RelayRequest, RelayRespon
 export { DEFAULT_BUNDLER_URL, DEFAULT_RELAY_URL, ENTRY_POINT_V08, SIMPLE_7702_ACCOUNT, gasPathFromEnv, routerAddress } from './config'
 export { FALLBACK_KINDS, SettleError, VENUE_ERROR_SELECTORS, decodeSettleError, reasonFromReceipt, revertDataOf } from './errors'
 export { receiveAuthorizationFor, settleViaErc3009 } from './erc3009'
-export { SPONSORSHIP_MIN_DEADLINE_SEC, classify7702Error, encodeSettleBatch, executeBatchAbi, isDelegatedTo, settleCalls, settleViaEip7702 } from './eip7702'
+export { SPONSORSHIP_MIN_DEADLINE_SEC, classify7702Error, encodeSettleBatch, executeBatchAbi, isDelegatedTo, sendCallsViaEip7702, settleCalls, settleViaEip7702 } from './eip7702'
 export { fromWire, toWire } from './types'
 
 /** Sponsored when the env prefers it and the account can sign a 7702 authorization; relayed otherwise. */
