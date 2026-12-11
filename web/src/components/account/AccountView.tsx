@@ -163,6 +163,9 @@ export function AccountView({ network }: { network: string | null }) {
         <Button href="/send-out" variant="secondary" size="lg">
           Send to a wallet
         </Button>
+        <Button href="/send-naira" variant="secondary" size="lg">
+          Send naira to a bank
+        </Button>
         <Button href="/receipts" variant="secondary" size="lg">
           Receipts
         </Button>

@@ -10,6 +10,7 @@ import { appChainId } from '@/lib/chain'
 import { tokens } from '@/lib/format'
 import {
   COIN_DECIMALS,
+  COIN_MIN,
   NAIRA_COINS,
   ORDER_WINDOW_MS,
   SEND_CUTOFF_MS,
@@ -30,6 +31,8 @@ import { useStoredAddress } from '@/lib/use-stored-address'
 /** A payout still in flight is picked up again after a reload for this long. */
 const RESUME_MS = 30 * 60_000
 const POLL_MS = 4_000
+/** One cent of a six-decimal coin, in token units. */
+const CENT = 10_000n
 
 const field = 'w-full rounded-[8px] border border-border bg-transparent px-3 py-[10px] text-[14px] placeholder:text-dim-2'
 
@@ -174,7 +177,11 @@ export function NairaView({ network }: { network: string }) {
   const parsed = parseAmount(amount, mode, symbol)
   const estimate = parsed.ok && rate ? (mode === 'ngn' ? parsed.value / rate.rate : parsed.value * rate.rate) : null
   const needCoin = parsed.ok ? (mode === 'coin' ? parsed.value : estimate) : null
-  const short = balance !== null && needCoin !== null && needCoin * 10 ** COIN_DECIMALS > Number(balance)
+  // Compared in whole cents, the unit an order is made in, so nothing turns on a float.
+  const short = balance !== null && needCoin !== null && BigInt(Math.ceil(needCoin * 100 - 1e-6)) > balance / CENT
+  // What can actually be sent: the balance cut down to the cent, never rounded up. A balance
+  // of 1.8996 shown as "1.90" would refuse an order for 1.90 and not say why.
+  const spendable = balance === null ? null : (Number(balance / CENT) / 100).toFixed(2)
 
   const blocker = !address
     ? 'Sign in first.'
@@ -461,7 +468,21 @@ export function NairaView({ network }: { network: string }) {
       <Card className="flex flex-col gap-[10px] p-4">
         <div className="label flex justify-between text-muted">
           <span>{mode === 'ngn' ? 'They get' : 'You send'}</span>
-          <span className="tabular">{balance === null ? `${symbol} —` : tokens(balance, COIN_DECIMALS, symbol)}</span>
+          {spendable !== null && Number(spendable) >= COIN_MIN ? (
+            <button
+              type="button"
+              className="label tabular text-purple"
+              onClick={() => {
+                setMode('coin')
+                setAmount(spendable)
+                setError(null)
+              }}
+            >
+              Use all {spendable} {symbol}
+            </button>
+          ) : (
+            <span className="tabular">{spendable === null ? `${symbol} —` : `${spendable} ${symbol}`}</span>
+          )}
         </div>
         <div className="flex items-center justify-between gap-3">
           <label className="flex min-w-0 flex-1 items-baseline font-display text-[38px] font-medium leading-none tracking-[-.035em]">
