@@ -28,8 +28,13 @@ const perCaller = new RateLimiter(6, 60_000)
 const perAccount = new RateLimiter(12, 60 * 60_000)
 const everyone = new RateLimiter(240, 60 * 60_000)
 
-/** A token transfer is about 60k gas; anything asking for more than this is not one. */
-const TRANSFER_GAS_CAP = 200_000n
+/**
+ * A signed USDC transfer estimates at about 165k gas on Monad (measured on mainnet, 11 Dec
+ * 2026): cold storage reads cost far more here than on Ethereum. The first cap, 200k, sat
+ * under estimate-plus-margin and refused every real transfer. Anything asking for more than
+ * this is not a token transfer.
+ */
+const TRANSFER_GAS_CAP = 400_000n
 
 function fail(status: number, error: string): Response {
   return Response.json({ error }, { status, headers: { 'Cache-Control': 'private, no-store' } })
@@ -114,7 +119,8 @@ export async function POST(request: Request): Promise<Response> {
 
   try {
     const estimate = await client.estimateGas({ account: relayer.address, to: token, data })
-    const gas = (estimate * 130n) / 100n
+    // Monad bills the whole limit, so the margin is kept small.
+    const gas = (estimate * 120n) / 100n
     if (gas > TRANSFER_GAS_CAP) return fail(502, 'That transfer could not be covered just now. Try again.')
     const wallet = createWalletClient({ account: relayer, chain: chainFor(MONAD_MAINNET_ID), transport: fallback(rpcUrls().map((url) => http(url))) })
     const txHash = await wallet.sendTransaction({ to: token, data, gas })
