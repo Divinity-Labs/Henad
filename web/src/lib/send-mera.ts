@@ -173,6 +173,38 @@ export async function unlockStoredAccount(): Promise<MeraAccount> {
   return account
 }
 
+const OPEN_IN_BROWSER = 'Open usehenad.xyz in Chrome on Android, or Safari on iPhone.'
+
+/**
+ * Why a passkey prompt failed, from the browser's own error. Mera folds every WebAuthn
+ * failure into one code and keeps the browser's error as the cause; its `name` is the only
+ * thing that tells a closed prompt from a browser that has no passkeys at all. The name is
+ * printed at the end so a screenshot from someone stuck says which case it was.
+ */
+export function passkeyFailure(cause: unknown, env: { secure: boolean; webauthn: boolean }): string {
+  if (!env.secure) return 'Passkeys need a secure page (HTTPS or localhost). Open the site at https://usehenad.xyz.'
+  if (!env.webauthn) {
+    return `This browser cannot use passkeys. ${OPEN_IN_BROWSER} Links opened inside Telegram, X, Instagram or WhatsApp use a built-in browser that often cannot: use its "Open in browser" option.`
+  }
+  const name = cause && typeof cause === 'object' && 'name' in cause && typeof cause.name === 'string' ? cause.name : ''
+  switch (name) {
+    case 'NotAllowedError':
+    case 'AbortError':
+      return (
+        'The passkey prompt was closed, timed out, or this browser would not show it. Try again and approve it. ' +
+        `If no prompt appears: ${OPEN_IN_BROWSER} On Android the phone needs a screen lock and Google Password Manager turned on. (${name})`
+      )
+    case 'NotSupportedError':
+      return `This browser or phone cannot make the kind of passkey Henad needs. ${OPEN_IN_BROWSER} (${name})`
+    case 'InvalidStateError':
+      return `This device already holds a passkey for Henad. Choose "I already have a passkey" instead. (${name})`
+    case 'SecurityError':
+      return `The browser refused the passkey for this address. Make sure the address bar says usehenad.xyz, then try again. (${name})`
+    default:
+      return `The passkey step did not complete. Try again. If it keeps failing: ${OPEN_IN_BROWSER}${name ? ` (${name})` : ''}`
+  }
+}
+
 /** Plain-language failure copy. Says what happened and what to do next. */
 export function describeAccountError(e: unknown): string {
   if (e instanceof RpIdMismatchError) return e.message
@@ -185,7 +217,10 @@ export function describeAccountError(e: unknown): string {
           'Chrome’s local-profile passkeys, Bitwarden and Dashlane do not support PRF yet.'
         )
       case 'PASSKEY_OPERATION_FAILED':
-        return 'The passkey prompt did not complete. Passkeys need HTTPS or localhost; try again and approve the prompt.'
+        return passkeyFailure(e.cause, {
+          secure: typeof window === 'undefined' || window.isSecureContext,
+          webauthn: typeof window === 'undefined' || typeof window.PublicKeyCredential !== 'undefined',
+        })
       case 'CRYPTO_UNAVAILABLE':
         return 'This browser has no secure random source, so it cannot create a passkey.'
       default:
