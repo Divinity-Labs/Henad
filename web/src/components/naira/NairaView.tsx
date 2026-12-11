@@ -183,7 +183,7 @@ export function NairaView({ network }: { network: string }) {
       : !rate
         ? (rateError ?? 'Reading the rate…')
         : !rate.coins.includes(symbol)
-          ? `Linq is not taking ${symbol} right now.`
+          ? `${symbol} cannot be paid out right now.`
           : !bankKey
             ? 'Choose the bank and enter the ten-digit account number.'
             : !verified
@@ -226,7 +226,7 @@ export function NairaView({ network }: { network: string }) {
     // The server checked this address already; check again here, next to the signature.
     const recipient = checkRecipient(o.to, address, chainId)
     if (!recipient.ok) {
-      setError('Linq’s deposit address did not pass Henad’s checks. Nothing was sent.')
+      setError('The deposit address did not pass Henad’s checks. Nothing was sent.')
       return
     }
     const held = balances[o.symbol]
@@ -313,17 +313,17 @@ export function NairaView({ network }: { network: string }) {
             },
             {
               k: 'Bank payout',
-              v: payout.status === 'completed' ? 'Paid' : payout.status === 'failed' ? 'Failed' : payout.status === 'processing' ? 'Linq is paying the bank' : 'Waiting for Linq to see the transfer',
+              v: payout.status === 'completed' ? 'Paid' : payout.status === 'failed' ? 'Failed' : payout.status === 'processing' ? 'Paying the bank' : 'Waiting to see the transfer',
               strong: true,
             },
           ]}
         />
-        {payout.status === 'completed' && <Notice tone="info">Linq has paid the naira. Banks usually show it within a minute or two.</Notice>}
+        {payout.status === 'completed' && <Notice tone="info">The naira has been paid. Banks usually show it within a minute or two.</Notice>}
         {payout.status === 'failed' && (
           <Notice>
             {payout.txHash
-              ? `The bank payout did not go through. Linq sends the ${sent} back to your Henad account automatically. If it has not arrived within the hour, contact Henad with order ${payout.id.slice(0, 8)}.`
-              : `This order was not paid. If ${payout.symbol} left your account, Linq sends it back automatically. Check your balance before trying again.`}
+              ? `The bank payout did not go through. The ${sent} comes back to your Henad account automatically. If it has not arrived within the hour, contact Henad with order ${payout.id.slice(0, 8)}.`
+              : `This order was not paid. If ${payout.symbol} left your account, it comes back automatically. Check your balance before trying again.`}
           </Notice>
         )}
         {(payout.status === 'waiting' || payout.status === 'processing') && (
@@ -333,7 +333,7 @@ export function NairaView({ network }: { network: string }) {
               : 'The transfer was sent but has not shown up yet. Do not send again: this page will show what happened.'}
           </Notice>
         )}
-        <p className="m-0 font-mono text-[11px] text-muted">Order {payout.id.slice(0, 8)} · paid out by Linq</p>
+        <p className="m-0 font-mono text-[11px] text-muted">Order {payout.id.slice(0, 8)}</p>
         <div className="flex-1" />
         <Button size="xl" block variant={payout.status === 'completed' || payout.status === 'failed' ? 'primary' : 'secondary'} onClick={() => setPayout(null)}>
           {payout.status === 'completed' || payout.status === 'failed' ? 'Send again' : 'Start another'}
@@ -358,14 +358,14 @@ export function NairaView({ network }: { network: string }) {
         <Rows
           rows={[
             { k: 'You send', v: tokens(BigInt(o.units), COIN_DECIMALS, o.symbol), strong: true },
-            { k: 'Linq’s rate', v: `${naira(o.rate)} per dollar` },
+            { k: 'Rate', v: `${naira(o.rate)} per dollar` },
             { k: 'Network fee', v: 'Covered by Henad' },
             { k: expired ? 'Price' : 'Price held for', v: expired ? 'Ran out' : clock(remaining - SEND_CUTOFF_MS) },
           ]}
         />
         <p className="m-0 text-[12px] leading-[1.5] text-grey pretty">
-          Check the name is the person you mean to pay. Your passkey sends the {o.symbol} from your own account to Linq, and Linq pays the naira into the bank
-          account. If the bank payout fails, Linq returns the {o.symbol} to your account.
+          Check the name is the person you mean to pay. Your passkey sends the {o.symbol} from your own account, and the naira is paid into the bank account. If the
+          bank payout fails, the {o.symbol} comes back to your account.
         </p>
 
         {expired && !error && <Notice>This price has run out, so nothing can be sent against it. Get a new one.</Notice>}
@@ -487,9 +487,9 @@ export function NairaView({ network }: { network: string }) {
         </div>
         <p className="m-0 font-mono text-[11px] text-muted tabular">
           {!rate
-            ? (rateError ?? 'Reading Linq’s rate…')
+            ? (rateError ?? 'Reading the rate…')
             : estimate === null
-              ? `${naira(rate.rate)} per dollar · Linq’s rate`
+              ? `${naira(rate.rate)} per dollar`
               : mode === 'ngn'
                 ? `About ${estimate.toFixed(2)} ${symbol} at ${naira(rate.rate)} per dollar`
                 : `About ${naira(Math.floor(estimate))} at ${naira(rate.rate)} per dollar`}
@@ -531,7 +531,7 @@ export function NairaView({ network }: { network: string }) {
       <Button size="xl" block variant={blocker || pricing ? 'disabled' : 'primary'} onClick={() => void price()}>
         {pricing ? 'Pricing…' : 'Get the exact amount'}
       </Button>
-      <p className="m-0 text-center font-mono text-[11px] text-muted">{blocker ?? 'Nothing is sent until you confirm. Linq pays the naira.'}</p>
+      <p className="m-0 text-center font-mono text-[11px] text-muted">{blocker ?? 'Nothing is sent until you confirm.'}</p>
     </div>
   )
 }

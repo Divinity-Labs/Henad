@@ -2,7 +2,7 @@ import type { Address, Hex } from 'viem'
 import type { SourceAssetSymbol } from '@henad/core'
 import type { AmountMode, NairaOrder, OrderStatus } from './naira'
 
-/** Browser side of the naira payout: calls to /api/linq, and the orders this browser remembers. */
+/** Browser side of the naira payout: calls to /api/naira, and the orders this browser remembers. */
 
 export interface NairaRate {
   rate: number
@@ -17,11 +17,11 @@ async function read<T>(res: Response): Promise<T> {
 }
 
 function post<T>(body: Record<string, unknown>, signal?: AbortSignal): Promise<T> {
-  return fetch('/api/linq', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal }).then((r) => read<T>(r))
+  return fetch('/api/naira', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal }).then((r) => read<T>(r))
 }
 
 export function fetchRate(): Promise<NairaRate> {
-  return fetch('/api/linq', { cache: 'no-store' }).then((r) => read<NairaRate>(r))
+  return fetch('/api/naira', { cache: 'no-store' }).then((r) => read<NairaRate>(r))
 }
 
 export function verifyBank(bankCode: string, accountNumber: string, signal?: AbortSignal): Promise<{ accountName: string; bankName: string }> {

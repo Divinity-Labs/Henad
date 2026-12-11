@@ -50,25 +50,37 @@ function onMainnet(): boolean {
   return appChainId() === MONAD_MAINNET_ID && !isLocalFork()
 }
 
+/**
+ * The provider's own words name the real problem better than anything invented here (an
+ * account that does not exist, a coin it cannot take), so they are passed on, with its name
+ * taken out: who pays the bank is not something the screen says.
+ */
+function unnamed(message: string): string {
+  // lib/linq.ts's own fallback when the provider sent no words at all.
+  if (/answered \d{3}$/.test(message)) return 'That request was refused. Check the details and try again.'
+  return message.replace(/\blinq(['’]s)?\b/gi, 'the payout service').replace(/\s+/g, ' ').trim()
+}
+
 function explain(error: unknown): Response {
   if (error instanceof LinqError) {
     if (error.status === 401 || error.status === 403) {
       console.error('[linq] key refused', error.status)
       return fail(503, 'Naira payouts are not set up correctly on this deployment.')
     }
-    if (error.status === 429) return fail(429, 'Linq is busy. Wait a minute and try again.')
-    if (error.status === 400 || error.status === 404 || error.status === 409 || error.status === 422) return fail(422, error.message)
+    if (error.status === 429) return fail(429, 'Payouts are busy. Wait a minute and try again.')
+    if (error.status === 400 || error.status === 404 || error.status === 409 || error.status === 422) return fail(422, unnamed(error.message))
     console.error('[linq]', error.status)
-    return fail(502, 'Linq did not answer just now. Try again.')
+    return fail(502, 'The payout service did not answer just now. Try again.')
   }
   console.error('[linq]', error instanceof Error ? error.name : 'error')
-  return fail(502, 'Could not reach Linq. Try again.')
+  return fail(502, 'Could not reach the payout service. Try again.')
 }
 
 export async function GET(): Promise<Response> {
   try {
     const { rate, coins } = await linqRate()
-    return Response.json({ rate, coins, available: !!linqKey() && onMainnet() }, { headers: NO_STORE })
+    // Only the coins Henad offers: the provider's full list says who the provider is.
+    return Response.json({ rate, coins: coins.filter(isNairaCoin), available: !!linqKey() && onMainnet() }, { headers: NO_STORE })
   } catch (error) {
     return explain(error)
   }
@@ -115,7 +127,7 @@ export async function POST(request: Request): Promise<Response> {
       if (!token) return fail(503, `${symbol} is not configured on Monad.`)
 
       const published = await linqRate(0)
-      if (!published.coins.includes(symbol)) return fail(503, `Linq is not taking ${symbol} right now.`)
+      if (!published.coins.includes(symbol)) return fail(503, `${symbol} cannot be paid out right now.`)
 
       // The name is looked up again here and not taken from the browser, so the order always
       // carries the name the bank holds for that number.
@@ -144,7 +156,7 @@ export async function POST(request: Request): Promise<Response> {
       const checked = checkOrder(raw, { symbol, token, mode: b.mode, amount: amount.value, publicRate: published.rate, forbidden })
       if (!checked.ok) {
         console.error('[linq] order refused:', checked.reason)
-        return fail(502, `Linq's order did not pass Henad's checks (${checked.reason}). Nothing was sent. Try again.`)
+        return fail(502, `The order did not pass Henad's checks (${checked.reason}). Nothing was sent. Try again.`)
       }
 
       const order: NairaOrder = {
