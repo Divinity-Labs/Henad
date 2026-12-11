@@ -251,3 +251,16 @@
   overflow-x: auto;
   overscroll-behavior-x: contain;
 }
+
+/* The bank picker's sheet: the backdrop fades in and the panel rises from the bottom edge. */
+@keyframes sheet-fade {
+  from { opacity: 0; }
+}
+@keyframes sheet-rise {
+  from { opacity: 0; transform: translateY(24px); }
+}
+.sheet-fade { animation: sheet-fade 160ms ease-out; }
+.sheet-rise { animation: sheet-rise 220ms cubic-bezier(.2, .8, .2, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .sheet-fade, .sheet-rise { animation: none; }
+}

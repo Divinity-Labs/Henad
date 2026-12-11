@@ -5,10 +5,10 @@ import { describeTxFailure, type SourceAssetSymbol } from '@henad/core'
 import { Button } from '@/components/ui/Button'
 import { TokenIcon } from '@/components/ui/TokenIcon'
 import { Card, Notice, Rows, StepHeader } from '@/components/send/send-ui'
+import { BankPicker } from './BankPicker'
 import { appChainId } from '@/lib/chain'
 import { tokens } from '@/lib/format'
 import {
-  BANKS,
   COIN_DECIMALS,
   NAIRA_COINS,
   ORDER_WINDOW_MS,
@@ -428,14 +428,7 @@ export function NairaView({ network }: { network: string }) {
         <label className="label text-muted" htmlFor="naira-bank">
           Bank in Nigeria
         </label>
-        <select id="naira-bank" value={bankCode} onChange={(e) => setBankCode(e.target.value)} className={field}>
-          <option value="">Choose a bank</option>
-          {BANKS.map((b) => (
-            <option key={b.code} value={b.code}>
-              {b.name}
-            </option>
-          ))}
-        </select>
+        <BankPicker id="naira-bank" value={bankCode} onChange={setBankCode} />
         <label className="label text-muted" htmlFor="naira-account">
           Account number
         </label>
