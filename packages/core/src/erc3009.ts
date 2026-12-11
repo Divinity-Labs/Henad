@@ -87,3 +87,43 @@ export function cancelAuthorizationTypedData(chainId: MonadChainId, token: Addre
     message: { authorizer, nonce },
   }
 }
+
+export const TRANSFER_WITH_AUTHORIZATION_TYPES = {
+  TransferWithAuthorization: RECEIVE_WITH_AUTHORIZATION_TYPES.ReceiveWithAuthorization,
+} as const
+
+/**
+ * Typed data for a plain signed transfer: `value` of `token` from the signer to `to`, which
+ * anyone may submit. Unlike ReceiveWithAuthorization the submitter need not be the
+ * recipient, so a relayer can pay the gas for a transfer to any address. The fields are the
+ * same; only the type name differs. Read on Monad mainnet on 11 Dec 2026: AUSD and USDC both
+ * take it, with split and with packed signatures.
+ */
+export function transferWithAuthorizationTypedData(chainId: MonadChainId, token: Address, auth: ReceiveAuthorization) {
+  if (auth.validAfter !== 0n) throw new Error('validAfter must be 0 (strict > check on-chain)')
+  return {
+    domain: tokenDomain(chainId, token),
+    types: TRANSFER_WITH_AUTHORIZATION_TYPES,
+    primaryType: 'TransferWithAuthorization' as const,
+    message: auth,
+  }
+}
+
+/** `transferWithAuthorization` with the packed 65-byte signature, as AUSD and USDC expose it. */
+export const transferWithAuthorizationAbi = [
+  {
+    type: 'function',
+    name: 'transferWithAuthorization',
+    stateMutability: 'nonpayable',
+    inputs: [
+      { name: 'from', type: 'address' },
+      { name: 'to', type: 'address' },
+      { name: 'value', type: 'uint256' },
+      { name: 'validAfter', type: 'uint256' },
+      { name: 'validBefore', type: 'uint256' },
+      { name: 'nonce', type: 'bytes32' },
+      { name: 'signature', type: 'bytes' },
+    ],
+    outputs: [],
+  },
+] as const
